@@ -16,7 +16,7 @@
         
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #000000 0%, #434343 50%, #ffffff 100%);
             min-height: 100vh;
             display: flex;
             flex-direction: column;
@@ -428,14 +428,13 @@
 </head>
 <body>
     <div class="header">
-        <h1>🎯 Visualizador 3D</h1>
-        <p>Faça upload de arquivos GLB e explore modelos 3D interativos</p>
+        <h1>Visualizador Web Cadeiras</h1>
     </div>
     
     <div class="container">
         <div class="upload-panel">
             <div class="upload-area" id="uploadArea">
-                <div class="upload-icon">📁</div>
+                <div class="upload-icon"></div>
                 <div class="upload-text">Clique ou arraste seu arquivo GLB</div>
                 <div class="upload-hint">Arquivos suportados: .glb</div>
             </div>
@@ -445,7 +444,6 @@
                 <div class="control-group">
                     <label class="control-label">Logo Personalizada</label>
                     <div class="logo-upload-area" id="logoUploadArea">
-                        <div class="logo-icon">🖼️</div>
                         <div class="logo-text">Adicionar Logo</div>
                         <div class="logo-hint">PNG, JPG (máx. 2MB)</div>
                     </div>
@@ -471,22 +469,15 @@
                 <div class="control-group">
                     <label class="control-label">Controles da Câmera</label>
                     <div class="control-buttons">
-                        <button class="btn btn-secondary" onclick="resetCamera()">🏠 Reset</button>
-                        <button class="btn btn-secondary" onclick="toggleAutoRotate()">🔄 Auto Rotação</button>
+                        <button class="btn btn-secondary" onclick="resetCamera()"> Reset</button>
+                        <button class="btn btn-secondary" onclick="toggleAutoRotate()">Auto Rotação</button>
                     </div>
                 </div>
                 
-                <div class="control-group">
-                    <label class="control-label">Iluminação</label>
-                    <div class="control-buttons">
-                        <button class="btn btn-secondary" onclick="toggleWireframe()">🔲 Wireframe</button>
-                        <button class="btn btn-secondary" onclick="changeBackground()">🎨 Fundo</button>
-                    </div>
-                </div>
+
                 
                 <div class="control-group">
-                    <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
-                        📤 Escolher Arquivo GLB
+
                     </button>
                 </div>
             </div>

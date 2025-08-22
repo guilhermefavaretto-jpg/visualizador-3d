@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualizador 3D - GLB</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .header h1 {
+            color: white;
+            font-size: 2.5rem;
+            font-weight: 300;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1.1rem;
+        }
+        
+        .container {
+            flex: 1;
+            display: flex;
+            padding: 20px;
+            gap: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        
+        .upload-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            width: 350px;
+            height: fit-content;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+        
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+        
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: rgba(102, 126, 234, 0.05);
+        }
+        
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: rgba(102, 126, 234, 0.1);
+            transform: scale(1.02);
+        }
+        
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+        
+        .upload-text {
+            color: #333;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+        
+        .upload-hint {
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        #fileInput {
+            display: none;
+        }
+        
+        .controls {
+            margin-top: 20px;
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+        }
+        
+        .control-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .control-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            flex: 1;
+            min-width: 100px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #333;
+            border: 2px solid #e9ecef;
+        }
+        
+        .btn-secondary:hover {
+            background: #e9ecef;
+            transform: translateY(-1px);
+        }
+        
+        .logo-upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 15px;
+        }
+        
+        .logo-upload-area:hover {
+            border-color: #764ba2;
+            background: rgba(102, 126, 234, 0.05);
+        }
+        
+        .logo-icon {
+            font-size: 2rem;
+            margin-bottom: 8px;
+            color: #667eea;
+        }
+        
+        .logo-text {
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .logo-hint {
+            color: #666;
+            font-size: 0.8rem;
+        }
+        
+        .logo-controls {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 10px;
+        }
+        
+        .logo-preview {
+            width: 80px;
+            height: 80px;
+            border-radius: 8px;
+            margin: 0 auto 15px;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            border: 2px solid #e9ecef;
+        }
+        
+        .logo-settings label {
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+            margin-top: 10px;
+        }
+        
+        .logo-select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+        }
+        
+        .logo-size-control {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+            position: relative;
+        }
+        
+        .logo-size-control.active {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+        
+        .logo-control-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .logo-control-title {
+            font-weight: 600;
+            color: #333;
+            font-size: 0.9rem;
+        }
+        
+        .logo-control-remove {
+            background: #ff4757;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .logo-control-remove:hover {
+            background: #ff3742;
+            transform: scale(1.05);
+        }
+        
+        .logo-size-slider {
+            width: 100%;
+            margin: 0;
+        }
+        
+        .viewer-container {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+        
+        .viewer-locked {
+            /* Removido pointer-events: none para permitir cliques */
+        }
+        
+        .logo-message {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(102, 126, 234, 0.9);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            font-weight: bold;
+            z-index: 1000;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 0.9; }
+            50% { opacity: 1; }
+        }
+        
+        .unlock-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-top: 15px;
+        }
+        
+        .unlock-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .unlock-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: #ccc;
+        }
+        
+        .logo-drag-area {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 999;
+            cursor: crosshair;
+        }
+        
+        .logo-positioned {
+            position: absolute;
+            z-index: 998;
+            cursor: move;
+            border: 2px dashed rgba(102, 126, 234, 0.8);
+            border-radius: 8px;
+            padding: 5px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .logo-positioned img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        #viewer {
+            width: 100%;
+            height: 100%;
+            min-height: 600px;
+            display: block;
+        }
+        
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #667eea;
+        }
+        
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .info-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            max-width: 250px;
+        }
+        
+        .placeholder {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #999;
+        }
+        
+        .placeholder-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                padding: 10px;
+            }
+            
+            .upload-panel {
+                width: 100%;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎯 Visualizador 3D</h1>
+        <p>Faça upload de arquivos GLB e explore modelos 3D interativos</p>
+    </div>
+    
+    <div class="container">
+        <div class="upload-panel">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📁</div>
+                <div class="upload-text">Clique ou arraste seu arquivo GLB</div>
+                <div class="upload-hint">Arquivos suportados: .glb</div>
+            </div>
+            <input type="file" id="fileInput" accept=".glb" />
+            
+            <div class="controls">
+                <div class="control-group">
+                    <label class="control-label">Logo Personalizada</label>
+                    <div class="logo-upload-area" id="logoUploadArea">
+                        <div class="logo-icon">🖼️</div>
+                        <div class="logo-text">Adicionar Logo</div>
+                        <div class="logo-hint">PNG, JPG (máx. 2MB)</div>
+                    </div>
+                    <input type="file" id="logoInput" accept=".png,.jpg,.jpeg" style="display: none;" />
+                    <div class="logo-controls" id="logoControls" style="display: none;">
+                        <div class="logo-preview" id="logoPreview"></div>
+                        <div class="logo-settings">
+                            <div id="logoSizeControls">
+                                <!-- Controles de tamanho individuais serão adicionados aqui -->
+                            </div>
+
+                            <div class="control-buttons">
+                                <button class="btn btn-secondary" onclick="duplicateLogo()">📋 Duplicar Logo</button>
+                                <button class="btn btn-secondary" onclick="removeLogo()">🗑️ Remover</button>
+                            </div>
+                            <button class="unlock-btn" id="unlockBtn" onclick="unlockViewer()" disabled style="display: none;">
+                                🚀 Visualizar 3D
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label class="control-label">Controles da Câmera</label>
+                    <div class="control-buttons">
+                        <button class="btn btn-secondary" onclick="resetCamera()">🏠 Reset</button>
+                        <button class="btn btn-secondary" onclick="toggleAutoRotate()">🔄 Auto Rotação</button>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label class="control-label">Iluminação</label>
+                    <div class="control-buttons">
+                        <button class="btn btn-secondary" onclick="toggleWireframe()">🔲 Wireframe</button>
+                        <button class="btn btn-secondary" onclick="changeBackground()">🎨 Fundo</button>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
+                        📤 Escolher Arquivo GLB
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="viewer-container">
+            <canvas id="viewer" class="viewer-locked"></canvas>
+            <div class="placeholder" id="placeholder">
+                <div class="placeholder-icon">🎲</div>
+                <h3>Nenhum modelo carregado</h3>
+                <p>Faça upload de um arquivo GLB para começar</p>
+            </div>
+            <div class="loading" id="loading" style="display: none;">
+                <div class="loading-spinner"></div>
+                <div>Carregando modelo 3D...</div>
+            </div>
+            <div class="info-panel" id="infoPanel" style="display: none;">
+                <strong>Controles:</strong><br>
+                🖱️ Clique e arraste: Rotacionar<br>
+                🔍 Scroll: Zoom<br>
+                ⚡ Clique direito: Mover
+            </div>
+            
+            <div class="logo-message" id="logoMessage" style="display: none;">
+                📍 Clique no modelo para posicionar sua logo
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let scene, camera, renderer, controls, model;
+        let autoRotate = false;
+        let wireframeMode = false;
+        let backgroundIndex = 0;
+        let logoTexture = null;
+        let logoMesh = null;
+        let currentLogoImage = null;
+        let logoMeshes = []; // Array para múltiplas logos
+        let activeLogo = null; // Logo atualmente sendo editada
+        const backgrounds = ['#f0f0f0', '#87CEEB', '#2c3e50', '#000000'];
+        
+        // Sistema simplificado
+        let hasModel = false;
+        let hasLogo = false;
+        let logoPositioned = false;
+        let isEditMode = false;
+        
+        // Inicializar Three.js
+        function initThreeJS() {
+            const canvas = document.getElementById('viewer');
+            const container = canvas.parentElement;
+            
+            // Scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(backgrounds[0]);
+            
+            // Camera
+            camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.set(0, 1, 2.4);
+            
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            
+            // Controls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.enabled = false; // Desabilitado até posicionar logo
+            
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 1.0);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 1.2);
+            directionalLight.position.set(10, 10, 5);
+            directionalLight.castShadow = true;
+            scene.add(directionalLight);
+            
+            const pointLight = new THREE.PointLight(0xffffff, 0.8);
+            pointLight.position.set(-10, -10, -5);
+            scene.add(pointLight);
+            
+            // Luz adicional frontal para clarear mais
+            const frontLight = new THREE.DirectionalLight(0xffffff, 0.6);
+            frontLight.position.set(0, 0, 10);
+            scene.add(frontLight);
+            
+            // Handle resize
+            window.addEventListener('resize', onWindowResize);
+            
+            animate();
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            if (autoRotate && model) {
+                model.rotation.y += 0.01;
+            }
+            
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        
+        function onWindowResize() {
+            const container = document.getElementById('viewer').parentElement;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+        
+        // File handling
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const loading = document.getElementById('loading');
+        const placeholder = document.getElementById('placeholder');
+        const infoPanel = document.getElementById('infoPanel');
+        
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+        
+        // Logo handling
+        const logoUploadArea = document.getElementById('logoUploadArea');
+        const logoInput = document.getElementById('logoInput');
+        const logoControls = document.getElementById('logoControls');
+        const logoPreview = document.getElementById('logoPreview');
+        
+        logoUploadArea.addEventListener('click', () => logoInput.click());
+        
+        logoInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleLogoFile(e.target.files[0]);
+            }
+        });
+        
+        function handleFile(file) {
+            if (!file.name.toLowerCase().endsWith('.glb')) {
+                alert('Por favor, selecione um arquivo GLB válido.');
+                return;
+            }
+            
+            loading.style.display = 'block';
+            placeholder.style.display = 'none';
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                loadGLBModel(e.target.result);
+            };
+            reader.readAsArrayBuffer(file);
+        }
+        
+        function loadGLBModel(arrayBuffer) {
+            const loader = new THREE.GLTFLoader();
+            
+            loader.parse(arrayBuffer, '', function(gltf) {
+                // Remove modelo anterior
+                if (model) {
+                    scene.remove(model);
+                }
+                
+                model = gltf.scene;
+                
+                // Garantir que o modelo tem conteúdo
+                if (!model || model.children.length === 0) {
+                    console.error('Modelo GLB vazio ou inválido');
+                    loading.style.display = 'none';
+                    placeholder.style.display = 'block';
+                    alert('Arquivo GLB parece estar vazio ou corrompido.');
+                    return;
+                }
+                
+                // Centralizar e escalar modelo
+                const box = new THREE.Box3().setFromObject(model);
+                const center = box.getCenter(new THREE.Vector3());
+                const size = box.getSize(new THREE.Vector3());
+                
+                // Verificar se o modelo tem dimensões válidas
+                if (size.length() === 0) {
+                    console.error('Modelo sem dimensões válidas');
+                    loading.style.display = 'none';
+                    placeholder.style.display = 'block';
+                    alert('Modelo GLB não possui geometria válida.');
+                    return;
+                }
+                
+                // Centralizar modelo na origem
+                model.position.sub(center);
+                
+                // Escalar modelo para tamanho adequado
+                const maxDim = Math.max(size.x, size.y, size.z);
+                const scale = 2 / maxDim; // Tamanho mais conservador
+                model.scale.setScalar(scale);
+                
+                // Rotacionar 270 graus no sentido horário (ou -90 graus)
+                model.rotation.set(0, -Math.PI / 2, 0);
+                
+                // Adicionar sombras e garantir materiais visíveis
+                model.traverse(function(child) {
+                    if (child.isMesh) {
+                        child.castShadow = true;
+                        child.receiveShadow = true;
+                        
+                        // Garantir que o material é visível
+                        if (child.material) {
+                            child.material.needsUpdate = true;
+                            // Se não tem material, criar um básico
+                            if (!child.material.color) {
+                                child.material = new THREE.MeshLambertMaterial({ color: 0x888888 });
+                            }
+                        }
+                    }
+                });
+                
+                scene.add(model);
+                
+                // Ajustar câmera para o modelo
+                adjustCameraToModel();
+                
+                loading.style.display = 'none';
+                placeholder.style.display = 'none';
+                hasModel = true;
+                
+                console.log('Modelo carregado com sucesso:', model);
+                
+            }, function(error) {
+                console.error('Erro ao carregar modelo:', error);
+                loading.style.display = 'none';
+                placeholder.style.display = 'block';
+                alert('Erro ao carregar o arquivo GLB. Verifique se o arquivo está correto.');
+            });
+        }
+        
+        // Control functions
+        function adjustCameraToModel() {
+            if (!model) return;
+            
+            const box = new THREE.Box3().setFromObject(model);
+            const center = box.getCenter(new THREE.Vector3());
+            const size = box.getSize(new THREE.Vector3());
+            const maxDim = Math.max(size.x, size.y, size.z);
+            
+            // Posicionar câmera bem próxima e de frente
+            camera.position.set(0, center.y + maxDim * 0.15, maxDim * 1.0);
+            controls.target.set(center.x, center.y, center.z);
+            controls.update();
+        }
+        
+        function resetCamera() {
+            if (!controls.enabled) {
+                alert('Primeiro posicione uma logo e ative o modo 3D!');
+                return;
+            }
+            
+            if (model) {
+                adjustCameraToModel();
+                // Rotacionar o modelo -90 graus (270 graus no sentido horário)
+                model.rotation.set(0, -Math.PI / 2, 0);
+            } else {
+                camera.position.set(0, 1, 2.4);
+                controls.target.set(0, 0, 0);
+                controls.update();
+            }
+        }
+        
+        function toggleAutoRotate() {
+            if (!controls.enabled) {
+                alert('Primeiro posicione uma logo e ative o modo 3D!');
+                return;
+            }
+            
+            autoRotate = !autoRotate;
+            const btn = event.target;
+            btn.style.background = autoRotate ? 'linear-gradient(135deg, #667eea, #764ba2)' : '#f8f9fa';
+            btn.style.color = autoRotate ? 'white' : '#333';
+        }
+        
+        function toggleWireframe() {
+            wireframeMode = !wireframeMode;
+            const btn = event.target;
+            
+            if (model) {
+                model.traverse(function(child) {
+                    if (child.isMesh) {
+                        child.material.wireframe = wireframeMode;
+                    }
+                });
+            }
+            
+            btn.style.background = wireframeMode ? 'linear-gradient(135deg, #667eea, #764ba2)' : '#f8f9fa';
+            btn.style.color = wireframeMode ? 'white' : '#333';
+        }
+        
+        function changeBackground() {
+            backgroundIndex = (backgroundIndex + 1) % backgrounds.length;
+            scene.background = new THREE.Color(backgrounds[backgroundIndex]);
+        }
+        
+        function handleLogoFile(file) {
+            if (file.size > 2 * 1024 * 1024) {
+                alert('Arquivo muito grande. Máximo 2MB.');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                currentLogoImage = e.target.result;
+                logoPreview.style.backgroundImage = `url(${currentLogoImage})`;
+                logoControls.style.display = 'block';
+                logoUploadArea.style.display = 'none';
+                hasLogo = true;
+                
+                // Ativar modo de edição se modelo estiver carregado
+                if (hasModel) {
+                    startEditMode();
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function startEditMode() {
+            if (!hasModel || !hasLogo) return;
+            
+            isEditMode = true;
+            controls.enabled = false; // Congelar controles da câmera
+            renderer.domElement.style.cursor = 'crosshair';
+            
+            // Mostrar mensagem de instrução
+            document.getElementById('logoMessage').style.display = 'block';
+            
+            // Adicionar event listeners para clique inicial
+            renderer.domElement.addEventListener('click', onEditModeClick, false);
+            renderer.domElement.addEventListener('mousemove', onEditModeMouseMove, false);
+            
+            console.log('Modo de edição ativado - câmera congelada para posicionamento da logo');
+        }
+        
+        let isDragging = false;
+        let dragLogo = null;
+        let firstClick = true; // Controla se é o primeiro clique
+        
+        function onEditModeClick(event) {
+            if (!isEditMode) return;
+            
+            if (firstClick) {
+                // Primeiro clique - posicionar logo como antes
+                console.log('Primeiro clique detectado no modo de edição');
+                
+                const rect = renderer.domElement.getBoundingClientRect();
+                const mouse = new THREE.Vector2();
+                mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+                mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+                
+                console.log('Coordenadas do mouse:', mouse.x, mouse.y);
+                
+                const raycaster = new THREE.Raycaster();
+                raycaster.setFromCamera(mouse, camera);
+                
+                // Coletar todos os meshes do modelo (excluir logos existentes)
+                const meshes = [];
+                if (model) {
+                    model.traverse(function(child) {
+                        if (child.isMesh && !logoMeshes.includes(child)) {
+                            meshes.push(child);
+                        }
+                    });
+                }
+                
+                console.log('Meshes encontrados:', meshes.length);
+                
+                const intersects = raycaster.intersectObjects(meshes, true);
+                console.log('Intersecções:', intersects.length);
+                
+                if (intersects.length > 0) {
+                    const intersection = intersects[0];
+                    console.log('✅ Logo posicionada em:', intersection.point);
+                    
+                    // Usar a normal real da superfície
+                    const worldNormal = intersection.face.normal.clone();
+                    worldNormal.transformDirection(intersection.object.matrixWorld);
+                    worldNormal.normalize();
+                    
+                    // NUNCA remover logos existentes - apenas criar nova
+                    // Criar nova logo na posição clicada
+                    createLogoAtPosition(intersection.point, worldNormal);
+                    
+                    // Agora permitir arrastar
+                    firstClick = false;
+                    enableDragMode();
+                    
+                    // Atualizar mensagem
+                    document.getElementById('logoMessage').innerHTML = '🖱️ Agora você pode arrastar a logo para reposicionar';
+                } else {
+                    console.log('❌ Nenhuma intersecção encontrada - tente clicar diretamente no modelo');
+                }
+            }
+        }
+        
+        function onEditModeMouseMove(event) {
+            if (!isEditMode || !firstClick) return;
+            
+            const rect = renderer.domElement.getBoundingClientRect();
+            const mouse = new THREE.Vector2();
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+            
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(mouse, camera);
+            
+            const meshes = [];
+            if (model) {
+                model.traverse(function(child) {
+                    if (child.isMesh) {
+                        meshes.push(child);
+                    }
+                });
+            }
+            
+            const intersects = raycaster.intersectObjects(meshes, true);
+            
+            // Mudar cursor baseado na detecção
+            if (intersects.length > 0) {
+                renderer.domElement.style.cursor = 'pointer';
+            } else {
+                renderer.domElement.style.cursor = 'crosshair';
+            }
+        }
+        
+        function enableDragMode() {
+            // Remover listeners de clique inicial
+            renderer.domElement.removeEventListener('click', onEditModeClick, false);
+            renderer.domElement.removeEventListener('mousemove', onEditModeMouseMove, false);
+            
+            // Adicionar listeners de arrastar
+            renderer.domElement.addEventListener('mousedown', onMouseDown, false);
+            renderer.domElement.addEventListener('mousemove', onMouseMove, false);
+            renderer.domElement.addEventListener('mouseup', onMouseUp, false);
+            
+            console.log('Modo de arrastar ativado');
+        }
+        
+        function onMouseDown(event) {
+            if (!isEditMode) return;
+            
+            const rect = renderer.domElement.getBoundingClientRect();
+            const mouse = new THREE.Vector2();
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+            
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(mouse, camera);
+            
+            // Verificar se clicou em alguma logo (incluindo todas as logos)
+            const allLogos = logoMeshes.length > 0 ? logoMeshes : (logoMesh ? [logoMesh] : []);
+            const logoIntersects = raycaster.intersectObjects(allLogos);
+            
+            if (logoIntersects.length > 0) {
+                // Definir a logo clicada como ativa
+                activeLogo = logoIntersects[0].object;
+                logoMesh = activeLogo; // Para compatibilidade
+                isDragging = true;
+                renderer.domElement.style.cursor = 'grabbing';
+                
+                // Destacar controle da logo ativa
+                highlightActiveLogoControl(activeLogo.userData.logoId);
+                
+                console.log('Iniciando arraste da logo:', activeLogo.userData.logoId);
+            }
+        }
+        
+        function onMouseMove(event) {
+            if (!isEditMode) return;
+            
+            const rect = renderer.domElement.getBoundingClientRect();
+            const mouse = new THREE.Vector2();
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+            
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(mouse, camera);
+            
+            if (isDragging && activeLogo) {
+                // Verificar intersecção com o modelo para reposicionar
+                const meshes = [];
+                if (model) {
+                    model.traverse(function(child) {
+                        if (child.isMesh && !logoMeshes.includes(child) && child !== logoMesh) {
+                            meshes.push(child);
+                        }
+                    });
+                }
+                
+                const intersects = raycaster.intersectObjects(meshes, true);
+                if (intersects.length > 0) {
+                    const intersection = intersects[0];
+                    const worldNormal = intersection.face.normal.clone();
+                    worldNormal.transformDirection(intersection.object.matrixWorld);
+                    worldNormal.normalize();
+                    
+                    // Atualizar posição da logo ativa em tempo real
+                    activeLogo.position.copy(intersection.point);
+                    activeLogo.lookAt(intersection.point.clone().add(worldNormal));
+                    activeLogo.position.add(worldNormal.clone().multiplyScalar(0.01));
+                }
+                
+                renderer.domElement.style.cursor = 'grabbing';
+            } else {
+                // Verificar se está sobre alguma logo
+                const allLogos = logoMeshes.length > 0 ? logoMeshes : (logoMesh ? [logoMesh] : []);
+                const logoIntersects = raycaster.intersectObjects(allLogos);
+                if (logoIntersects.length > 0) {
+                    renderer.domElement.style.cursor = 'grab';
+                    return;
+                }
+                
+                // Verificar se está sobre o modelo
+                const meshes = [];
+                if (model) {
+                    model.traverse(function(child) {
+                        if (child.isMesh && child !== logoMesh) {
+                            meshes.push(child);
+                        }
+                    });
+                }
+                
+                const modelIntersects = raycaster.intersectObjects(meshes, true);
+                if (modelIntersects.length > 0) {
+                    renderer.domElement.style.cursor = 'crosshair';
+                } else {
+                    renderer.domElement.style.cursor = 'default';
+                }
+            }
+        }
+        
+        function onMouseUp(event) {
+            if (!isEditMode || !isDragging) return;
+            
+            isDragging = false;
+            renderer.domElement.style.cursor = 'default';
+            
+            console.log('✅ Logo reposicionada com sucesso');
+            
+            // Mostrar botão para finalizar
+            showUnlockButton();
+        }
+        
+        function createLogoAtPosition(position, normal) {
+            const logoSize = 0.5; // Tamanho padrão inicial
+            
+            // Criar textura da logo
+            const textureLoader = new THREE.TextureLoader();
+            const texture = textureLoader.load(currentLogoImage);
+            
+            // Criar material da logo com transparência
+            const logoMaterial = new THREE.MeshBasicMaterial({
+                map: texture,
+                transparent: true,
+                alphaTest: 0.1,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            
+            // Criar geometria da logo (plano pequeno)
+            const logoGeometry = new THREE.PlaneGeometry(logoSize, logoSize);
+            
+            // Criar mesh da nova logo
+            const newLogoMesh = new THREE.Mesh(logoGeometry, logoMaterial);
+            
+            // Posicionar a logo usando a normal da superfície
+            newLogoMesh.position.copy(position);
+            
+            // Usar a normal da intersecção para orientar a logo corretamente
+            newLogoMesh.lookAt(position.clone().add(normal));
+            
+            // Pequeno offset para evitar z-fighting
+            newLogoMesh.position.add(normal.clone().multiplyScalar(0.01));
+            
+            // Adicionar ID único para identificação
+            const logoId = Date.now() + Math.random(); // Garantir ID único
+            newLogoMesh.userData.logoId = logoId;
+            newLogoMesh.userData.originalSize = logoSize;
+            
+            scene.add(newLogoMesh);
+            
+            // Adicionar ao array de logos
+            logoMeshes.push(newLogoMesh);
+            
+            // Definir como logo ativa (para arrastar)
+            activeLogo = newLogoMesh;
+            
+            // Para primeira logo, manter compatibilidade
+            if (!logoMesh) {
+                logoMesh = newLogoMesh;
+            }
+            
+            // Criar controle individual para esta logo
+            createLogoSizeControl(logoId, logoMeshes.length);
+            
+            logoPositioned = true;
+            
+            console.log('Nova logo criada. Total de logos:', logoMeshes.length);
+        }
+        
+
+        
+
+        
+        function exitEditMode() {
+            isEditMode = false;
+            controls.enabled = false; // Manter controles desabilitados até clicar no botão
+            renderer.domElement.style.cursor = 'default';
+            
+            // Esconder mensagem de instrução
+            document.getElementById('logoMessage').style.display = 'none';
+            
+            // Remover todos os event listeners possíveis
+            renderer.domElement.removeEventListener('click', onEditModeClick, false);
+            renderer.domElement.removeEventListener('mousemove', onEditModeMouseMove, false);
+            renderer.domElement.removeEventListener('mousedown', onMouseDown, false);
+            renderer.domElement.removeEventListener('mousemove', onMouseMove, false);
+            renderer.domElement.removeEventListener('mouseup', onMouseUp, false);
+            
+            // Limpar logo de arraste se ainda existir
+            if (dragLogo) {
+                scene.remove(dragLogo);
+                dragLogo = null;
+            }
+            
+            console.log('Modo de edição desativado - aguardando ativação do 3D');
+        }
+        
+        function showUnlockButton() {
+            const unlockBtn = document.getElementById('unlockBtn');
+            unlockBtn.style.display = 'block';
+            unlockBtn.disabled = false;
+        }
+        
+        // Criar controle individual para cada logo
+        function createLogoSizeControl(logoId, logoNumber) {
+            const controlsContainer = document.getElementById('logoSizeControls');
+            
+            const controlDiv = document.createElement('div');
+            controlDiv.className = 'logo-size-control';
+            controlDiv.id = `logoControl_${logoId}`;
+            
+            controlDiv.innerHTML = `
+                <div class="logo-control-header">
+                    <span class="logo-control-title">📍 Logo ${logoNumber}</span>
+                    <button class="logo-control-remove" onclick="removeIndividualLogo('${logoId}')">✕</button>
+                </div>
+                <input type="range" class="logo-size-slider" id="logoSlider_${logoId}" 
+                       min="0.1" max="2" step="0.1" value="0.5" 
+                       oninput="updateLogoSize('${logoId}', this.value)">
+            `;
+            
+            controlsContainer.appendChild(controlDiv);
+            
+            // Destacar o controle da logo ativa
+            highlightActiveLogoControl(logoId);
+        }
+        
+        // Atualizar tamanho de logo específica
+        function updateLogoSize(logoId, newSize) {
+            const targetLogo = logoMeshes.find(mesh => mesh.userData.logoId == logoId);
+            if (targetLogo) {
+                const scale = parseFloat(newSize) / targetLogo.userData.originalSize;
+                targetLogo.scale.setScalar(scale);
+                console.log(`Logo ${logoId} redimensionada para ${newSize}`);
+            }
+        }
+        
+        // Remover logo individual
+        function removeIndividualLogo(logoId) {
+            // Encontrar e remover a logo da cena
+            const logoIndex = logoMeshes.findIndex(mesh => mesh.userData.logoId == logoId);
+            if (logoIndex !== -1) {
+                const logoToRemove = logoMeshes[logoIndex];
+                scene.remove(logoToRemove);
+                logoMeshes.splice(logoIndex, 1);
+                
+                // Remover controle da interface
+                const controlElement = document.getElementById(`logoControl_${logoId}`);
+                if (controlElement) {
+                    controlElement.remove();
+                }
+                
+                // Atualizar numeração dos controles restantes
+                updateLogoControlNumbers();
+                
+                console.log(`Logo ${logoId} removida. Logos restantes: ${logoMeshes.length}`);
+                
+                // Se não há mais logos, resetar interface
+                if (logoMeshes.length === 0) {
+                    resetLogoInterface();
+                }
+            }
+        }
+        
+        // Destacar controle da logo ativa
+        function highlightActiveLogoControl(activeLogoId) {
+            // Remover destaque de todos os controles
+            document.querySelectorAll('.logo-size-control').forEach(control => {
+                control.classList.remove('active');
+            });
+            
+            // Destacar controle ativo
+            const activeControl = document.getElementById(`logoControl_${activeLogoId}`);
+            if (activeControl) {
+                activeControl.classList.add('active');
+            }
+        }
+        
+        // Atualizar numeração dos controles
+        function updateLogoControlNumbers() {
+            const controls = document.querySelectorAll('.logo-size-control');
+            controls.forEach((control, index) => {
+                const titleElement = control.querySelector('.logo-control-title');
+                if (titleElement) {
+                    titleElement.textContent = `📍 Logo ${index + 1}`;
+                }
+            });
+        }
+        
+        // Resetar interface quando não há logos
+        function resetLogoInterface() {
+            logoMesh = null;
+            activeLogo = null;
+            logoPositioned = false;
+            
+            // Limpar todos os controles
+            document.getElementById('logoSizeControls').innerHTML = '';
+            
+            // Esconder botão de unlock se não há logos
+            document.getElementById('unlockBtn').style.display = 'none';
+        }
+        
+        // Desbloquear visualizador
+        function unlockViewer() {
+            // Ativar controles 3D
+            controls.enabled = true;
+            
+            // Mostrar painel de informações
+            document.getElementById('infoPanel').style.display = 'block';
+            document.getElementById('unlockBtn').style.display = 'none';
+            
+            console.log('Controles 3D ativados!');
+        }
+        
+
+        
+
+        
+        function duplicateLogo() {
+            if (!currentLogoImage || !hasModel) {
+                alert('Você precisa ter uma logo carregada e um modelo 3D para duplicar!');
+                return;
+            }
+            
+            // Resetar para permitir novo posicionamento
+            firstClick = true;
+            isDragging = false;
+            activeLogo = null;
+            
+            // Sair do modo de edição atual se estiver ativo
+            if (isEditMode) {
+                exitEditMode();
+            }
+            
+            // Ativar modo de edição para posicionar nova logo
+            setTimeout(() => {
+                startEditMode();
+                // Atualizar mensagem para indicar que é uma duplicação
+                document.getElementById('logoMessage').innerHTML = '📍 Clique no modelo para posicionar a logo duplicada';
+            }, 100);
+            
+            console.log('Modo duplicação ativado - posicione a nova logo');
+        }
+        
+        function removeLogo() {
+            // Remover todas as logos
+            logoMeshes.forEach(mesh => {
+                scene.remove(mesh);
+            });
+            logoMeshes = [];
+            
+            if (logoMesh) {
+                scene.remove(logoMesh);
+                logoMesh = null;
+            }
+            
+            if (dragLogo) {
+                scene.remove(dragLogo);
+                dragLogo = null;
+            }
+            
+            activeLogo = null;
+            
+            // Sair do modo de edição se estiver ativo
+            if (isEditMode) {
+                exitEditMode();
+            }
+            
+            // Resetar variáveis de controle
+            firstClick = true;
+            isDragging = false;
+            
+            // Limpar todos os controles individuais
+            document.getElementById('logoSizeControls').innerHTML = '';
+            
+            logoControls.style.display = 'none';
+            logoUploadArea.style.display = 'block';
+            logoPreview.style.backgroundImage = '';
+            currentLogoImage = null;
+            logoInput.value = '';
+            hasLogo = false;
+            logoPositioned = false;
+            
+            // Esconder botão
+            document.getElementById('unlockBtn').style.display = 'none';
+        }
+        
+        // Initialize
+        initThreeJS();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9734212d1526886a',t:'MTc1NTg4NDE1Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
